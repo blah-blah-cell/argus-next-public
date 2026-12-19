@@ -8,10 +8,10 @@ packets, groups them into bounded flows, and displays telemetry and alerts.
 This is the public repository prepared for supervised pilots with NGOs that
 don't have a dedicated security team.
 
-It is a prototype, not a security product. A forecast is not an attack verdict,
-and recent benchmarks show that frozen neural forecasters do not beat simple
-online causal baselines zero-shot or improve intrusion detection over a basic
-logistic packet probe on CTU IoT-23. Please don't rely on it as your only
+It is a prototype, not a security product. A forecast is not an attack verdict.
+Simple online causal baselines led the reported zero-shot forecast aggregates.
+On CTU IoT-23, the tested neural features did not improve intrusion detection
+over a basic logistic packet probe. Please don't rely on it as your only
 security tool.
 
 ## Current status
@@ -91,11 +91,11 @@ rather than payloads. Treat captures and exports as sensitive.
 Matched benchmarks with zero hidden fallback (`0%`) established clear boundaries
 on what the neural components do and do not achieve (tracked in `research/evidence/`):
 
-- **Zero-shot forecasting:** Zero-parameter online causal predictors
-  (`split_cell_v1`, `earned_v1`, `ewma`) beat both frozen `AHEM-v6.1` (`40,851`
-  params, `3.225 ms` PyTorch CPU p50; `15.2 us` native ctypes replay) and
-  `dual_lane_lstm` (`40,855` params, `1.465 ms` p50) across all tested local and
-  external captures (`T08`/`T09`, `bigFlows`, `UNSW-SOSR`, `GothamDataset2025`).
+- **Zero-shot forecasting:** On the reported T08/T09, `bigFlows`, `UNSW-SOSR`,
+  and `GothamDataset2025` aggregates, the best tested zero-parameter causal
+  baseline had lower weighted forecast loss than frozen `AHEM-v6.1` and
+  `dual_lane_lstm`. Some individual runs and slices were exceptions; see
+  [the benchmark details](research/README.md).
   In batched Rust microbenchmarks (`N=20,000`/batch, 50 batches, batch-mean
   quantiles), `observe_packet` runs in `15.9 ns` (`ewma`), `25.6 ns`
   (`split_cell_v1`), and `27.9 ns` (`earned_v1`) batch-mean p50 at 4,096

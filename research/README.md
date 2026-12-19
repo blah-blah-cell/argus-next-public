@@ -34,15 +34,18 @@ family, and measured forecast loss rather than attack detection.
 
 To test generalization without hidden fallback masking (`0%` fallback), we ran a
 unified single-threaded benchmark comparing three zero-parameter online causal
-predictors (`split_cell_v1`, `earned_v1`, `ewma`) against frozen 3-seed
-`AHEM-v6.1` (`40,851` params) and frozen 3-seed `dual_lane_lstm` (`40,855` params)
-across two local development journals (`T08`/`T09`) and three external PCAP
-benchmarks (`bigFlows`, `UNSW-SOSR`, `GothamDataset2025`). Native Rust latency
+predictors (`split_cell_v1`, `earned_v1`, `ewma`) against frozen `AHEM-v6.1`
+(`40,851` params) and frozen `dual_lane_lstm` (`40,855` params) across two local
+development journals (`T08`/`T09`) and three external PCAP benchmarks
+(`bigFlows`, `UNSW-SOSR`, `GothamDataset2025`). Native Rust latency
 is measured via in-process batched timing (`N = 20,000` packets/batch, 50
 batches, `std::hint::black_box`, reporting **batch-mean p50 / p99** rather than
 individual per-packet tail spikes) across both L2-resident (`4,096` lanes) and
-L3-spill (`65,536` lanes) working sets
-(`research/evidence/ahem-unified-baselines-20261126.json`):
+L3-spill (`65,536` lanes) working sets.
+See the [aggregate evidence](evidence/ahem-unified-baselines-20261126.json).
+In AHEM loss columns with two values, the first is the `forecast_only` export
+and the second is the three-seed mean. Gotham reports the single AHEM export
+averaged across two devices.
 
 | Arm | Params | Single-thread CPU latency (`4,096` / `65,536` lanes batch-mean p50, or e2e p50) | T08/T09 `all` Loss | `bigFlows` `uniform` Loss | `UNSW-SOSR` `uniform` Loss | `Gotham` Macro Loss |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -52,15 +55,19 @@ L3-spill (`65,536` lanes) working sets
 | `AHEM-v6.1` (`forecast_only` / 3-seed) | 40,851 | **`3.225 ms`** / `15.049 ms` e2e (`0.492 ms` `_read`; `15.2 us` native ctypes) | 0.13348 / 0.16377 | 0.13339 / 0.13965 | 0.18160 / 0.19275 | 0.07184 |
 | `dual_lane_lstm` (3-seed mean) | 40,855 | `1.465 ms` / `4.580 ms` e2e | 0.47500 | 0.30552 | 0.44012 | 0.27697 |
 
-**Key takeaway:** Zero-parameter online causal predictors (`split_cell_v1`,
-`earned_v1`, `ewma`) decisively beat both frozen neural models on **every**
-tested dataset and stratum (including `first_four` cold starts and `long_gap`
-interleaving). The latency gap against batch=1 PyTorch (`3.225 ms`) splits into
-roughly `210x` Python/PyTorch dispatch overhead (`3.225 ms` vs `15.2 us` native
-ctypes AHEM) and `275x`–`590x` algorithmic complexity (`15.2 us` vs `25.6–55.1 ns`
-native `split_cell_v1`). `AHEM-v6.1` outperforms `dual_lane_lstm` across every
-capture, showing better shift resilience than an LSTM without clearing the
-zero-parameter baseline floor.
+**Key takeaway:** The best available zero-parameter causal baseline had lower
+weighted forecast loss than both frozen neural references in all four aggregate
+columns above. That does not hold for every baseline, stratum, or seed.
+`split_cell_v1` beat the AHEM three-seed mean on all eight `bigFlows` and
+`UNSW-SOSR` dataset/stratum pairs. Individual AHEM runs beat `split_cell_v1` on
+UNSW early packets and long gaps. In the one-example T09 long-gap slice, the
+AHEM three-seed mean also beat the best causal baseline (`0.06528` vs
+`0.07155`). On one Gotham device, the single AHEM export beat `split_cell_v1`
+in three slices, but `ewma` had lower loss in all three.
+
+AHEM had lower loss than `dual_lane_lstm` on the headline aggregates.
+The latency measurements use different implementation and timing boundaries;
+they do not isolate dispatch overhead or establish algorithmic complexity.
 
 ## 3. CTU IoT-23 IDS detection bridge & CIC-IDS2017 boundary
 
